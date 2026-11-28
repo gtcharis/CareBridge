@@ -36,8 +36,10 @@ component output="false" {
             arrayAppend(items,item);
         }
 
-        item={label="Patients",icon="users-round",url="",active=false,enabled=false,section="Care delivery"};
-        arrayAppend(items,item);
+        if (arrayFindNoCase(arguments.permissions,"PATIENTS.PATIENTS.VIEW") GT 0) {
+            item={label="Patients",icon="users-round",url="patients.cfm",active=false,enabled=true,section="Care delivery"};
+            arrayAppend(items,item);
+        }
         item={label="Appointments & queues",icon="calendar-days",url="",active=false,enabled=false,section="Care delivery"};
         arrayAppend(items,item);
         item={label="Clinical management",icon="stethoscope",url="",active=false,enabled=false,section="Care delivery"};
