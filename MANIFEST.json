@@ -1,0 +1,117 @@
+{
+  "package": "CareBridge HIS CFML Batch 11 cumulative overlay",
+  "includes": [
+    "Batch 08 Pharmacy & Inventory",
+    "Batch 09 Billing & Finance",
+    "Batch 10 Referrals & Transfers",
+    "Batch 11 Reports & Audit"
+  ],
+  "runtime_tested": false,
+  "sql_migration_required": false,
+  "files": [
+    {
+      "path": "README.txt",
+      "bytes": 623
+    },
+    {
+      "path": "README.md",
+      "bytes": 623
+    },
+    {
+      "path": "legacy/wwwroot/pharmacy.cfm",
+      "bytes": 10838
+    },
+    {
+      "path": "legacy/wwwroot/transfers.cfm",
+      "bytes": 4923
+    },
+    {
+      "path": "legacy/wwwroot/prescriptions.cfm",
+      "bytes": 4009
+    },
+    {
+      "path": "legacy/wwwroot/prescription.cfm",
+      "bytes": 9392
+    },
+    {
+      "path": "legacy/wwwroot/referrals.cfm",
+      "bytes": 5048
+    },
+    {
+      "path": "legacy/wwwroot/referral.cfm",
+      "bytes": 7367
+    },
+    {
+      "path": "legacy/wwwroot/reports.cfm",
+      "bytes": 6930
+    },
+    {
+      "path": "legacy/wwwroot/invoice.cfm",
+      "bytes": 7312
+    },
+    {
+      "path": "legacy/wwwroot/audit.cfm",
+      "bytes": 6992
+    },
+    {
+      "path": "legacy/wwwroot/transfer.cfm",
+      "bytes": 9203
+    },
+    {
+      "path": "legacy/wwwroot/encounter.cfm",
+      "bytes": 12449
+    },
+    {
+      "path": "legacy/wwwroot/billing.cfm",
+      "bytes": 7871
+    },
+    {
+      "path": "legacy/wwwroot/invoice-create.cfm",
+      "bytes": 5149
+    },
+    {
+      "path": "legacy/wwwroot/referral-create.cfm",
+      "bytes": 6101
+    },
+    {
+      "path": "legacy/wwwroot/transfer-create.cfm",
+      "bytes": 5938
+    },
+    {
+      "path": "legacy/wwwroot/components/ReferralTransferService.cfc",
+      "bytes": 26259
+    },
+    {
+      "path": "legacy/wwwroot/components/BillingService.cfc",
+      "bytes": 19130
+    },
+    {
+      "path": "legacy/wwwroot/components/NavigationService.cfc",
+      "bytes": 6388
+    },
+    {
+      "path": "legacy/wwwroot/components/PharmacyService.cfc",
+      "bytes": 28583
+    },
+    {
+      "path": "legacy/wwwroot/components/ReportingAuditService.cfc",
+      "bytes": 8968
+    },
+    {
+      "path": "documentation/CFML_IMPLEMENTATION_BATCH_09.md",
+      "bytes": 2322
+    },
+    {
+      "path": "documentation/CFML_IMPLEMENTATION_BATCH_08.md",
+      "bytes": 7882
+    },
+    {
+      "path": "documentation/CFML_IMPLEMENTATION_BATCH_10.md",
+      "bytes": 4426
+    },
+    {
+      "path": "documentation/CFML_IMPLEMENTATION_BATCH_11.md",
+      "bytes": 3371
+    }
+  ]
+}
