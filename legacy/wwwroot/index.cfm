@@ -68,7 +68,8 @@ try {
     );
     navigationItems = navigationService.getItems(
         permissions = session.permissions,
-        isNetworkAdmin = session.isNetworkAdmin
+        isNetworkAdmin = session.isNetworkAdmin,
+        workspaceType = session.workspaceType
     );
     if (isNetworkWorkspace) {
         facilityRows = dashboard.facilities;
