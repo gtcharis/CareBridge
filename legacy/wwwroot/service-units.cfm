@@ -1,0 +1,48 @@
+<cfscript>
+message=""; facilityId=0; departmentId=0; departmentName=""; units=queryNew("id,unit_code,name,status","integer,varchar,varchar,varchar"); unitId=0; unitCode=""; unitName=""; saved=false;
+try {
+    if (!structKeyExists(session,"authenticated") || !session.authenticated || !structKeyExists(session,"authToken")) { location(url="login.cfm",addtoken=false); abort; }
+    ss=new components.SessionService().init("CareBridgeDSN",30); ps=ss.validateSession(session.authToken);
+    if (!ps.valid) { sessionInvalidate(); location(url="login.cfm",addtoken=false); abort; }
+    session.userId=ps.userId; session.organisationId=ps.organisationId;
+    az=new components.AuthorizationService().init("CareBridgeDSN"); access=az.getUserAccess(session.userId,session.organisationId);
+    session.permissions=access.permissions; session.facilities=access.facilities; session.isNetworkAdmin=access.isNetworkAdmin;
+    if (arrayFindNoCase(access.permissions,"FACILITIES.SERVICES.VIEW") EQ 0 && arrayFindNoCase(access.permissions,"FACILITIES.SERVICES.MANAGE") EQ 0)
+        throw(type="CareBridge.Security.Forbidden",message="Service-unit access is not permitted.");
+    facilityId=structKeyExists(url,"facilityId") && isNumeric(url.facilityId) ? val(url.facilityId) : 0;
+    departmentId=structKeyExists(url,"departmentId") && isNumeric(url.departmentId) ? val(url.departmentId) : 0;
+    if (facilityId LTE 0 || departmentId LTE 0) throw(type="CareBridge.Validation.Context",message="Facility and department are required.");
+    ds=new components.DepartmentService().init("CareBridgeDSN");
+    if (cgi.request_method EQ "POST") {
+        if (!structKeyExists(form,"csrfToken") || compare(form.csrfToken,session.csrfToken) NEQ 0) throw(type="CareBridge.Security.CSRF",message="Request verification failed.");
+        if (structKeyExists(form,"actionType") && form.actionType EQ "status") {
+            ds.setServiceUnitStatus(session.organisationId,facilityId,departmentId,val(form.unitId),session.userId,form.newStatus,access.permissions,access.isNetworkAdmin,access.facilities);
+            message="Service-unit status updated.";
+        } else {
+            unitId=structKeyExists(form,"unitId") ? val(form.unitId) : 0;
+            ds.saveServiceUnit(session.organisationId,facilityId,departmentId,session.userId,form.unitCode,form.unitName,access.permissions,access.isNetworkAdmin,access.facilities,unitId);
+            message=unitId GT 0 ? "Service unit updated." : "Service unit created.";
+            unitId=0; unitCode=""; unitName="";
+        }
+    }
+    qDept=queryExecute("SELECT name FROM departments WHERE id=:id AND facility_id=:facility AND organisation_id=:org",
+        {id={value=departmentId,cfsqltype="cf_sql_bigint"},facility={value=facilityId,cfsqltype="cf_sql_bigint"},org={value=session.organisationId,cfsqltype="cf_sql_bigint"}},{datasource="CareBridgeDSN"});
+    if (qDept.recordCount NEQ 1) throw(type="CareBridge.Validation.Context",message="Department not found.");
+    departmentName=qDept.name[1];
+    units=ds.listServiceUnits(session.organisationId,facilityId,departmentId,access.isNetworkAdmin,access.facilities);
+    if (structKeyExists(url,"edit") && isNumeric(url.edit)) {
+        unitId=val(url.edit);
+        qUnit=queryExecute("SELECT unit_code,name FROM service_units WHERE id=:id AND department_id=:department AND facility_id=:facility AND organisation_id=:org",
+            {id={value=unitId,cfsqltype="cf_sql_bigint"},department={value=departmentId,cfsqltype="cf_sql_bigint"},facility={value=facilityId,cfsqltype="cf_sql_bigint"},org={value=session.organisationId,cfsqltype="cf_sql_bigint"}},{datasource="CareBridgeDSN"});
+        if (qUnit.recordCount EQ 1) { unitCode=qUnit.unit_code[1]; unitName=qUnit.name[1]; }
+    }
+} catch(any e) {
+    if (structKeyExists(e,"type") && e.type EQ "CareBridge.Security.Forbidden") message="You do not have permission to manage service units for this facility.";
+    else { writeLog(file="carebridge",type="error",text="Service units page failed: "&e.type&" | "&e.message); message="Service units could not be loaded or saved."; }
+}
+</cfscript>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Service units | CareBridge HIS</title><link rel="stylesheet" href="assets/css/carebridge.css"><style>
+.admin-card{background:#fff;border:1px solid #e3e9f0;border-radius:12px;padding:22px;margin:18px 0}.admin-grid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.admin-field label{display:block;font-size:12px;font-weight:700;margin-bottom:7px}.admin-field input{width:100%;padding:11px;border:1px solid #ccd5e0;border-radius:7px}.admin-btn{padding:9px 13px;border:0;border-radius:7px;background:#174ea6;color:#fff;text-decoration:none;font-weight:600;cursor:pointer;display:inline-block}.admin-btn.light{background:#edf2f8;color:#263b57}.admin-table{width:100%;border-collapse:collapse}.admin-table th,.admin-table td{padding:12px;text-align:left;border-bottom:1px solid #edf0f4}.admin-alert{padding:12px;background:#fff2ed;color:#9b352b;border-radius:8px;margin:15px 0}.inline-form{display:inline}.status-pill{padding:5px 8px;border-radius:20px;background:#e7f5ec;color:#216b3b;font-size:11px}.status-pill.inactive{background:#fcebea;color:#9b352b}@media(max-width:750px){.admin-grid{grid-template-columns:1fr}.admin-card{overflow-x:auto}.admin-table{min-width:560px}}
+</style></head><body><div class="app-shell"><aside class="sidebar"><a class="brand" href="index.cfm"><span class="brand-mark">CB</span><span><strong>CareBridge</strong><small>HEALTH INFORMATION SYSTEM</small></span></a><div class="sidebar-label">ADMINISTRATION</div><nav class="main-nav"><a class="nav-link" href="facilities.cfm">Facilities</a><a class="nav-link active" href="departments.cfm?facilityId=<cfoutput>#facilityId#</cfoutput>">Departments</a></nav><div class="sidebar-bottom"><span class="environment-pill">DEVELOPMENT DEMO</span></div></aside><main class="main-area"><header class="topbar"><button class="icon-button mobile-menu" id="menuToggle" type="button">☰</button><div class="breadcrumb">CareBridge <span>/</span><a href="departments.cfm?facilityId=<cfoutput>#facilityId#</cfoutput>">Departments</a> <span>/</span><strong>Service units</strong></div><div class="topbar-actions"><a class="switch-link" href="workspace.cfm">Switch workspace</a><form method="post" action="logout.cfm" class="logout-form"><input type="hidden" name="csrfToken" value="<cfoutput>#encodeForHTMLAttribute(session.csrfToken)#</cfoutput>"><button class="text-button" type="submit">Sign out</button></form></div></header><section class="page-content"><div class="page-heading"><div><div class="eyebrow">FACILITY ADMINISTRATION</div><h1>Service units</h1><p>Manage service units within <strong><cfoutput>#encodeForHTML(departmentName)#</cfoutput></strong>.</p></div></div><cfif len(message)><div class="admin-alert"><cfoutput>#encodeForHTML(message)#</cfoutput></div></cfif>
+<cfif arrayFindNoCase(session.permissions,"FACILITIES.SERVICES.MANAGE") GT 0><div class="admin-card"><h2><cfoutput>#unitId GT 0 ? "Edit service unit" : "Add service unit"#</cfoutput></h2><form method="post" action="service-units.cfm?facilityId=<cfoutput>#facilityId#&departmentId=#departmentId#</cfoutput>"><input type="hidden" name="csrfToken" value="<cfoutput>#encodeForHTMLAttribute(session.csrfToken)#</cfoutput>"><input type="hidden" name="unitId" value="<cfoutput>#unitId#</cfoutput>"><div class="admin-grid"><div class="admin-field"><label for="unitCode">Unit code *</label><input id="unitCode" name="unitCode" maxlength="30" required value="<cfoutput>#encodeForHTMLAttribute(unitCode)#</cfoutput>"></div><div class="admin-field"><label for="unitName">Unit name *</label><input id="unitName" name="unitName" maxlength="120" required value="<cfoutput>#encodeForHTMLAttribute(unitName)#</cfoutput>"></div><button class="admin-btn" type="submit">Save service unit</button></div></form></div></cfif>
+<div class="admin-card"><div class="table-wrap"><table class="admin-table"><thead><tr><th>Service unit</th><th>Code</th><th>Status</th><th>Actions</th></tr></thead><tbody><cfoutput query="units"><tr><td><strong>#encodeForHTML(name)#</strong></td><td>#encodeForHTML(unit_code)#</td><td><span class="status-pill #lCase(status)#">#encodeForHTML(status)#</span></td><td><a class="admin-btn light" href="service-units.cfm?facilityId=#facilityId#&departmentId=#departmentId#&edit=#id#">Edit</a> <cfif arrayFindNoCase(session.permissions,"FACILITIES.SERVICES.MANAGE") GT 0><form class="inline-form" method="post" action="service-units.cfm?facilityId=#facilityId#&departmentId=#departmentId#"><input type="hidden" name="csrfToken" value="#encodeForHTMLAttribute(session.csrfToken)#"><input type="hidden" name="actionType" value="status"><input type="hidden" name="unitId" value="#id#"><input type="hidden" name="newStatus" value="#status EQ 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'#"><button class="admin-btn light" type="submit">#status EQ 'ACTIVE' ? 'Deactivate' : 'Activate'#</button></form></cfif></td></tr></cfoutput><cfif units.recordCount EQ 0><tr><td colspan="4">No service units configured.</td></tr></cfif></tbody></table></div></div><div class="disclaimer">Service-unit records are retained; activation changes are audited.</div></section></main></div><script src="assets/js/carebridge.js"></script></body></html>
