@@ -1,0 +1,25 @@
+# Environment secrets
+.secrets/
+
+# Sensitive ColdFusion configuration backups
+legacy/config/backup/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node
+node_modules/
+dist/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

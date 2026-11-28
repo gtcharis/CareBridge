@@ -1,0 +1,44 @@
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: carebridge-mysql
+    restart: unless-stopped
+    env_file:
+      - ./.secrets/mysql.env
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - carebridge_mysql_data:/var/lib/mysql
+    networks:
+      - carebridge-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  coldfusion:
+    image: carebridge-coldfusion:2021-jdbc
+    container_name: carebridge-coldfusion
+    restart: unless-stopped
+    env_file:
+      - ./.secrets/coldfusion.env
+    ports:
+      - "127.0.0.1:8500:8500"
+    volumes:
+      - ./legacy/wwwroot:/app
+    networks:
+      - carebridge-network
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  carebridge-network:
+    external: true
+
+volumes:
+  carebridge_mysql_data:
+    external: true
